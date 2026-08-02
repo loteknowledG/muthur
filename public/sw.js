@@ -1,1 +1,28 @@
-const C='muthur-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['/']))));self.addEventListener('fetch',e=>{if(e.request.method==='GET')e.respondWith(fetch(e.request).then(r=>{caches.open(C).then(c=>c.put(e.request,r.clone()));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('/'))))});
+const CACHE='muthur-v2';
+const CORE=['/','/manifest.webmanifest','/icon.svg'];
+
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  const response=await fetch('/',{cache:'reload'});
+  if(!response.ok)throw Error('Could not fetch the app shell.');
+  const html=await response.clone().text();
+  const discovered=[...html.matchAll(/(?:src|href)="(\/[^"#?]+)"/g)].map(match=>match[1]);
+  await cache.put('/',response);
+  await cache.addAll([...new Set([...CORE.slice(1),...discovered])]);
+  await self.skipWaiting();
+})()));
+
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  await Promise.all((await caches.keys()).filter(name=>name!==CACHE).map(name=>caches.delete(name)));
+  await self.clients.claim();
+})()));
+
+self.addEventListener('fetch',event=>{
+  if(event.request.method!=='GET')return;
+  event.respondWith(caches.match(event.request,{ignoreVary:true}).then(cached=>cached||fetch(event.request).then(response=>{
+    if(response.ok&&new URL(event.request.url).origin===self.location.origin){
+      event.waitUntil(caches.open(CACHE).then(cache=>cache.put(event.request,response.clone())));
+    }
+    return response;
+  }).catch(()=>event.request.mode==='navigate'?caches.match('/'):Response.error())));
+});
