@@ -1,4 +1,4 @@
-const CACHE='muthur-v2';
+const CACHE='muthur-v3';
 const CORE=['/','/manifest.webmanifest','/icon.svg'];
 
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -19,10 +19,17 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
+  if(event.request.mode==='navigate'){
+    event.respondWith(fetch(event.request).then(response=>{
+      if(response.ok)event.waitUntil(caches.open(CACHE).then(cache=>cache.put('/',response.clone())));
+      return response;
+    }).catch(()=>caches.match('/')));
+    return;
+  }
   event.respondWith(caches.match(event.request,{ignoreVary:true}).then(cached=>cached||fetch(event.request).then(response=>{
     if(response.ok&&new URL(event.request.url).origin===self.location.origin){
       event.waitUntil(caches.open(CACHE).then(cache=>cache.put(event.request,response.clone())));
     }
     return response;
-  }).catch(()=>event.request.mode==='navigate'?caches.match('/'):Response.error())));
+  }).catch(()=>Response.error())));
 });
