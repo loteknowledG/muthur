@@ -1,0 +1,1 @@
+{"name":"MUTHUR Renderer","short_name":"MUTHUR","start_url":"/","display":"standalone","background_color":"#070906","theme_color":"#070906","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"}],"file_handlers":[{"action":"/","accept":{"application/vnd.keepseek.muthurload+zip":[".muthur.load",".load"]}}]}
