@@ -1,4 +1,4 @@
-const CACHE='muthur-v3';
+const CACHE='muthur-v4';
 const CORE=['/','/manifest.webmanifest','/icon.svg'];
 
 self.addEventListener('install',event=>event.waitUntil((async()=>{
